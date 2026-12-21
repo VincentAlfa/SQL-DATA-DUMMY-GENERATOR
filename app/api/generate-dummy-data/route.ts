@@ -1,7 +1,7 @@
 import { sanitizeInstruction } from '@/lib/sanitizeInput';
 import { ANALYSIS_DELIM } from '@/lib/utils';
 import { google } from '@ai-sdk/google';
-import { streamText } from 'ai';
+import { createTextStreamResponse, streamText, toTextStream } from 'ai';
 import { NextResponse } from 'next/server';
 
 type RequestBody = {
@@ -97,18 +97,20 @@ export async function POST(request: Request) {
     5) Any notable conventions (naming, audit columns, etc.)`;
 
     const sqlResult = streamText({
-      model: google('gemini-flash-lite-latest'),
-      system: systemPrompt,
+      model: google('gemini-helium'),
+      instructions: systemPrompt,
       prompt,
     });
 
     if (!analyzeSchema) {
-      return sqlResult.toTextStreamResponse();
+      return createTextStreamResponse({
+        stream: toTextStream({ stream: sqlResult.stream }),
+      });
     }
 
     const analysisResult = streamText({
-      model: google('gemini-flash-lite-latest'),
-      system: analysisPrompt,
+      model: google('gemini-helium'),
+      instructions: analysisPrompt,
       prompt,
     });
 
